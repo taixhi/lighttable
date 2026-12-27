@@ -926,6 +926,21 @@ struct Browser: View {
     @State private var selecting = false
     @State private var selected = Set<String>()
 
+    @State private var revealID: String?
+
+    private func showInAllPhotos(_ photo: Photo) {
+        current = nil
+        clearSelection()
+        library.query = ""
+        library.selection = photo.asset == nil ? "@all" : "@apple"
+        revealID = photo.id
+    }
+
+    private var readyToReveal: String? {
+        guard let id = revealID, library.photos.contains(where: { $0.id == id }) else { return nil }
+        return id
+    }
+
     private func clearSelection() {
         selected.removeAll()
         selecting = false
@@ -983,7 +998,7 @@ struct Browser: View {
                     }
                 }.navigationSplitViewColumnWidth(min: 220, ideal: 265)
             } detail: {
-                if library.selection == "@discover" { Discover(library:library,index:globalIndex) } else {
+                if library.selection == "@discover" { Discover(library:library,index:globalIndex,showInAllPhotos:showInAllPhotos) } else {
                 gallery.navigationTitle(title)
                     .navigationSubtitle(library.loading ? (library.comparing && library.compares ? "Comparing metadata…" : "Loading photos…") : "\(library.photos.count.formatted()) photos")
                     .toolbar {
@@ -1069,7 +1084,7 @@ struct Browser: View {
                             }
                             .clipShape(RoundedRectangle(cornerRadius:4))
                             .overlay {
-                                if selected.contains(photo.id) {
+                                if selected.contains(photo.id) || revealID == photo.id {
                                     RoundedRectangle(cornerRadius: 4).strokeBorder(Color.accentColor, lineWidth: 4)
                                 }
                             }
@@ -1090,6 +1105,9 @@ struct Browser: View {
                                 favoriteButton(photo).padding(6)
                             }
                             .contextMenu {
+                                if !library.showingHidden {
+                                    Button("Show in All Photos") { showInAllPhotos(photo) }
+                                }
                                 visibilityButton([photo])
                                 Divider()
                                 photosActions([photo]).disabled(library.loading)
@@ -1098,8 +1116,16 @@ struct Browser: View {
                     }
                 }.padding(6)
             }.background(Color(white:0.045))
+            .task(id: readyToReveal) {
+                guard let id = readyToReveal else { return }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                reader.scrollTo(id, anchor: .center)
+                try? await Task.sleep(for: .seconds(4))
+                if !Task.isCancelled && revealID == id { revealID = nil }
+            }
             .onChange(of:current) { old,new in
-                if new == nil, let old, library.photos.indices.contains(old) { reader.scrollTo(library.photos[old].id,anchor:.center) }
+                if revealID == nil, new == nil, let old, library.photos.indices.contains(old) { reader.scrollTo(library.photos[old].id,anchor:.center) }
             }
             .overlay {
                 if library.photos.isEmpty {
@@ -1191,6 +1217,9 @@ struct Browser: View {
                     }
                 Text(photo.label).lineLimit(1).truncationMode(.middle)
                 Spacer()
+                if !library.showingHidden {
+                    Button("Show in All Photos") { showInAllPhotos(photo) }
+                }
                 Button("Info", systemImage: "info.circle") { info.toggle() }
                     .labelStyle(.iconOnly).keyboardShortcut("i", modifiers: []).help("Photo info (I)")
                 visibilityButton([photo]).labelStyle(.iconOnly)

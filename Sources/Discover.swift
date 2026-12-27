@@ -276,6 +276,8 @@ extension Study {
 private struct TrainingFrames: View {
     @ObservedObject var pair: TrainingPair
     let choose: (Int) -> Void
+    let showInAllPhotos: (Photo) -> Void
+    @State private var hovered: Int?
 
     var body: some View {
         HStack(spacing:8) {
@@ -293,6 +295,14 @@ private struct TrainingFrames: View {
                     } else {
                         ProgressView("Loading high-resolution preview…").controlSize(.small)
                     }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if hovered == i {
+                        Button("Show in All Photos") { showInAllPhotos(pair.photos[i]) }.padding(10)
+                    }
+                }
+                .onHover { inside in
+                    if inside { hovered = i } else if hovered == i { hovered = nil }
                 }
             }
         }
@@ -380,6 +390,7 @@ extension Study {
 struct Discover: View {
     @ObservedObject var library: Library
     @ObservedObject var index: GlobalIndex
+    let showInAllPhotos: (Photo) -> Void
     private var study: Study { index.study }
     @State private var decisions = [Decision]()
     @State private var shelf = Shelf.best
@@ -506,7 +517,7 @@ struct Discover: View {
                         Text(left.similarity(right) >= 0.74 ? "Which framing works better?" : "Which photograph do you prefer?")
                             .font(.headline)
                     }
-                    TrainingFrames(pair:current,choose:vote).id(current.id)
+                    TrainingFrames(pair:current,choose:vote,showInAllPhotos:showInAllPhotos).id(current.id)
                 }
                 HStack {
                     Button("← Left") { vote(0) }.keyboardShortcut(.leftArrow,modifiers:[])
@@ -538,6 +549,8 @@ struct Discover: View {
                                     .contentShape(Rectangle()).onTapGesture { detail = p }
                                     .overlay(alignment:.bottomTrailing) {
                                         HStack {
+                                            Button { showInAllPhotos(p) } label: { Image(systemName:"photo.on.rectangle.angled") }
+                                                .accessibilityLabel("Show in All Photos").help("Show in All Photos")
                                             Button { compareFraming(p) } label: { Image(systemName:"rectangle.split.2x1") }.help("Compare framing").disabled(!canSave)
                                             Button { anchor = p.id; shelf = .similar; refreshRanking() } label: { Image(systemName:"square.stack") }.help("More like this")
                                             Button { library.toggle(p) } label: { Image(systemName:library.isFavorite(p) ? "heart.fill" : "heart") }.help("Favorite")
@@ -564,6 +577,10 @@ struct Discover: View {
                 HStack {
                     Text(p.label).lineLimit(1).truncationMode(.middle)
                     Spacer()
+                    Button("Show in All Photos") {
+                        detail = nil
+                        showInAllPhotos(p)
+                    }
                     ShareLink(item:p,preview:SharePreview(p.name))
                     Button(library.isFavorite(p) ? "Unfavorite" : "Favorite") { library.toggle(p) }
                     Button("Done") { detail = nil }.keyboardShortcut(.cancelAction)
