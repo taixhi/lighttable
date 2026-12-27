@@ -1,12 +1,32 @@
 # Lighttable
 
-A native macOS app that learns which photographs you’d keep. Browse Apple Photos and camera folders together, compare two frames at a time, and get a shortlist that changes as you vote.
+Lighttable is a native macOS photo viewer for editing a shoot down to the frames you want to keep. Browse camera folders and Apple Photos side by side, inspect the details, and teach Lighttable what makes one composition work better than another.
 
 ![Lighttable comparing two views of the Grand Tetons reflected in water, one with more sky and the other with reeds in the foreground](docs/comparison.png)
 
 *Same peaks, same reflection. Which frame would you print? The screenshot shows the comparison view with sample library counts.*
 
-## Try it
+## From a full shoot to a shortlist
+
+**Bring the library together.** Browse folders, albums, and Apple Favorites in one window. Lighttable groups paired RAW and JPEG files into one thumbnail. The **Combined** view uses filenames, capture times, and available dimensions to hide likely duplicates across folders and Apple Photos. Check **In both** or **In files but not in Photos** before importing a selection.
+
+**Inspect a frame.** Open a photo from the library grid. Double-click a detail to zoom to 2× or pinch to zoom up to 8×. Check the camera and exposure settings in the info panel, share a frame, or reveal the source file in Finder.
+
+**Compare the alternatives.** In **Discover**, choose **Compare framing** to see a similar shot alongside your pick. Use **Show in All Photos** to jump back to the surrounding frames in the folder library or Apple Photos grid. The photo stays highlighted for four seconds so you can spot it in a burst.
+
+**Make a second pass.** Start with **Best overall**, then switch to **Unreviewed** to see what you missed. **Hidden gems** favors unreviewed photos that score well even when they look different from your reference. Favorite the keepers and hide the rest without changing the original files.
+
+### Viewer shortcuts
+
+| Key | Action |
+| --- | --- |
+| ← / → | Previous or next photo |
+| I | Toggle photo information |
+| F | Toggle favorite |
+| H | Hide or unhide |
+| Space / Esc | Return to the grid |
+
+## Build and run
 
 On an Apple silicon Mac with recent macOS, install Xcode Command Line Tools and [uv](https://docs.astral.sh/uv/). Then run
 
@@ -25,7 +45,9 @@ Lighttable looks in **iCloud Drive → Photos** by default. To use a different f
 defaults write io.github.taixhi.Lighttable PhotoFolder -string "$HOME/Pictures/Camera"
 ```
 
-Allow Photos access to include your Apple Photos library. Open **Discover** and choose **Train my taste** once the first photos are indexed. Lighttable preloads the next three pairs while you decide.
+## Train your taste
+
+Allow Photos access to include your Apple Photos library. Open **Discover** and choose **Train my taste** once the first photos are indexed. Click the frame you prefer or use the keyboard.
 
 | Key | Vote |
 | --- | --- |
@@ -43,6 +65,21 @@ A preference for one mountain photo could mean you like mountains. It could also
 - **Pair selection** uses Apple Vision similarity and a 4 × 4 map of edges to look for related frames with different compositions.
 - **Ranking** uses a 384-dimensional DINOv2 vector for each image. A regularized logistic model learns from the difference between the winning and losing vectors. Both and neither give weaker signals relative to the average photo you’ve compared. The image encoder stays fixed.
 - **Diversity** limits how much a run of similar shots taken together can dominate the shortlist.
+
+## Performance on large libraries
+
+The grid, viewer, and indexer use different image sizes so scrolling through a shoot doesn’t require decoding every original at full resolution.
+
+| When you… | What Lighttable does |
+| --- | --- |
+| Scroll the grid | Requests 480-pixel thumbnails as cells appear. A separate queue for larger previews keeps the viewer from waiting behind a long list of thumbnail requests. |
+| Open a photo | Displays a cached thumbnail when available while loading a preview targeting 3,200 pixels. The shared image cache has a 320 MiB cost limit. Zoom magnifies the preview, so it may show less detail than the original at high magnification. |
+| Vote on a pair | Starts loading up to three more pairs while you compare the current two. Training waits for the larger preview of each frame instead of enlarging a grid thumbnail. |
+| Index an iCloud library | Checks locally available previews first, then retries missing Apple Photos previews with network access. Up to five preview requests run concurrently. Picks appear as indexing progresses. |
+| Restart or rescan | Reuses Vision features and DINOv2 vectors stored in SQLite by photo ID and modification time. Unchanged photos with cached features skip image analysis. |
+| Change your mind | Refits the small ranking model from saved votes and cached vectors. Undoing a vote doesn’t require running DINOv2 across the library again. |
+
+The first scan can take time, especially when originals are in iCloud. You can pause indexing in **Discover** and resume later.
 
 ## Local data
 
