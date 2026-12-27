@@ -2,9 +2,9 @@
 
 Lighttable is a native macOS photo viewer for editing a shoot down to the frames you want to keep. Browse camera folders and Apple Photos side by side, inspect the details, and teach Lighttable what makes one composition work better than another.
 
-![Lighttable comparing two views of the Grand Tetons reflected in water, one with more sky and the other with reeds in the foreground](docs/comparison.png)
+![Lighttable showing the Grand Tetons, the viewer toolbar, and camera settings for a paired JPEG and DNG](docs/viewer.png)
 
-*Same peaks, same reflection. Which frame would you print? The screenshot shows the comparison view with sample library counts.*
+*Press I to inspect the JPEG and RAW file together. The demo uses sample filenames.*
 
 ## From a full shoot to a shortlist
 
@@ -46,6 +46,10 @@ defaults write io.github.taixhi.Lighttable PhotoFolder -string "$HOME/Pictures/C
 ```
 
 ## Train your taste
+
+![Lighttable comparing two views of the Grand Tetons reflected in water, one with more sky and the other with reeds in the foreground](docs/comparison.png)
+
+*Same peaks, same reflection. Which frame would you print? The screenshot shows the comparison view with sample library counts.*
 
 Allow Photos access to include your Apple Photos library. Open **Discover** and choose **Train my taste** once the first photos are indexed. Click the frame you prefer or use the keyboard.
 
