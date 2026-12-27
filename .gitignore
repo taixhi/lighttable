@@ -1,0 +1,10 @@
+.build/
+.DS_Store
+__pycache__/
+*.app/
+*.mlmodelc/
+*.mlpackage/
+*.pth
+*.sqlite*
+*.f32
+Taste.json

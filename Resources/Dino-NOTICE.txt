@@ -1,0 +1,1 @@
+DINOv2 ViT-S/14 by Meta AI. Converted to Core ML with fixed 224-pixel positional embeddings and global CLS output for Lighttable.
